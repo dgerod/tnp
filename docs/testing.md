@@ -8,7 +8,7 @@ subtitle: Technical Notes Publisher (tnp)
 The `tnp` test suite lives under `tests/` and has two layers:
 
 - **Acceptance tests** (`tests/acceptance`) — end-to-end tests that drive the real CLI against a throwaway workspace and verify the generated artifacts. They need pandoc; the diagram tools are replaced by fakes, so neither Java/PlantUML nor the Mermaid CLI is required.
-- **Unit tests** (`tests/unit`) — fast tests of the Pandoc filter logic against the panflute AST and of the `common` / `operations` helpers, with no pandoc process and no external tools.
+- **Unit tests** (`tests/unit`) — fast tests of the Pandoc filter logic against the panflute AST and of the `common` / `operations` helpers, with no pandoc process. The tests of the JavaScript files (`mpe/parser.js` and the annotator) run them with Node.js.
 
 ```mermaid
 flowchart TB
@@ -17,7 +17,7 @@ flowchart TB
         A2 --> A3["real pandoc +<br/>fake PlantUML / Mermaid"]
         A3 --> A4["assert exit code, output, artifacts"]
     end
-    subgraph U["tests/unit (fast, no external tools)"]
+    subgraph U["tests/unit (fast, no pandoc)"]
         U1["panflute AST"] --> U2["filter functions"]
         U3["common / operations helpers"]
     end
@@ -29,7 +29,7 @@ Both run together with a single command from the project root (with the developm
 python -m pytest
 ```
 
-No environment variables are needed. The tests that need pandoc are skipped automatically when it is not on PATH. `pytest.ini` sets `testpaths = tests` and `pythonpath = .`, so `tnp_cli` is imported from the checkout without installing it.
+Besides Python, the suite needs pandoc and Node.js (`node`) on PATH. No environment variables are needed. The tests that need pandoc or Node.js are skipped automatically when it is not on PATH, so a run without them can be all green while testing less: add `-rs` to list the skipped tests and why. The CI runners have Node.js preinstalled, so there the JavaScript tests always run. `pytest.ini` sets `testpaths = tests` and `pythonpath = .`, so `tnp_cli` is imported from the checkout without installing it.
 
 To measure code coverage, add `--cov` (`--cov-report=html` also writes a browsable report to `htmlcov/`):
 

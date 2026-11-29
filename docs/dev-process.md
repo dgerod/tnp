@@ -131,6 +131,8 @@ The package version is `__version__` in `tnp_cli/__init__.py`; `pyproject.toml` 
 
 Instead of installing a released package (see the [user manual](user-manual.md)), you can work directly from a clone of the repository.
 
+To develop and run the tests you need Python 3.10+, [pandoc](https://pandoc.org) and [Node.js](https://nodejs.org) (`node` on PATH). Node.js runs the tests of the JavaScript files (`mpe/parser.js` and the annotator); without it those tests are skipped, not failed. GitHub's CI runners already have it. Java/PlantUML and the Mermaid CLI are not needed: the tests replace them with fakes.
+
 Linux / macOS:
 
 ```sh
