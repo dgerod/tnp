@@ -1026,7 +1026,6 @@ written inline or imported from files, mathematics, the
 <script data-did="003" data-version="A1" data-date="2026-10-31" data-tnp="0.1.3">(() => {
   'use strict';
   if (window.__anotador) return;
-  // Guards against a second copy of the script, and exposes the pure helpers to the tests.
   window.__anotador = { normalize, load };
 
   const PARAMS = (document.currentScript && document.currentScript.dataset) || {};
