@@ -100,6 +100,7 @@ python -m pytest tests/unit
 | `test_configuration.py` | `Configuration`: PATH defaults, explicit tool commands, discovery from a subdirectory, unquoted versions, missing `tnp_version`, malformed settings, no workspace. |
 | `test_version_compare.py` | `version_compare.compare` and `parse` (see below). |
 | `test_mpe_parser.py` | `mpe/parser.js`, evaluated with Node.js (skipped without it): inline and block `tnp-todo` (other divs untouched), import tags to `@import`, fenced code untouched, hooks exposed. |
+| `test_annotator.py` | `assets/annotator.js`, evaluated with Node.js in a stubbed page (skipped without it): valid severities kept, missing or unknown ones read as `medium`, the `color` of older annotations dropped, stored annotations normalized on load. |
 | `test_split_command.py` | Splitting tool commands on POSIX and Windows rules (quoted paths with spaces) and resolving the executable on PATH. |
 | `test_vscode_settings.py` | Rendering of `.vscode/settings.json` (valid JSON, `configPath` substituted, Windows backslashes escaped) and of `.tnp/settings.yaml` (absent tools omitted). |
 | `test_build_workspace.py` | `build_workspace`: atomic creation of the `.tnp` / `.vscode` layout (clean root creates both files; refuses without touching anything when `.tnp` or `.vscode/settings.json` already exists); `remove_workspace`. |

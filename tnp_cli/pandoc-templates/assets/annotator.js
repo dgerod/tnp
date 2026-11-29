@@ -1,7 +1,8 @@
 (() => {
   'use strict';
   if (window.__anotador) return;
-  window.__anotador = true;
+  // Guards against a second copy of the script, and exposes the pure helpers to the tests.
+  window.__anotador = { normalize, load };
 
   const PARAMS = (document.currentScript && document.currentScript.dataset) || {};
   const KEY = 'anotador:v1:' + location.pathname;
