@@ -6,6 +6,11 @@ What is new for you in each version of tnp, newest first.
 
 ### Fixed
 - On Windows, printed documents now get the paper layout added in 0.1.2.
+- `tnp check` accepts VS Code settings with comments and trailing commas, as
+  VS Code does, instead of reporting that it cannot read them.
+- If you open your notes in a VS Code workspace with several folders (a
+  `.code-workspace` file), `tnp check` now checks the preview setting in that
+  file, which is the one VS Code uses there.
 
 ## [0.1.2](https://github.com/dgerod/tnp/compare/v0.1.1...v0.1.2) — 2026-11-19
 
