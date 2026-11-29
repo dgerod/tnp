@@ -1,4 +1,4 @@
-# Changelog
+# Release notes
 
 What is new for you in each version of tnp, newest first.
 
