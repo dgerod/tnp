@@ -4,6 +4,11 @@ What is new for you in each version of tnp, newest first.
 
 ## 0.1.3 — UNRELEASED
 
+### Added
+- When readers highlight text, they choose how important the remark is
+  (critical, high, medium or low) instead of a color, and each level has its
+  own color. Highlights you already have keep working and show as medium.
+
 ### Fixed
 - On Windows, printed documents now get the paper layout added in 0.1.2.
 
