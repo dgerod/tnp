@@ -101,6 +101,9 @@ def test_metadata_box_shows_present_fields(workdir):
 
 def test_document_identity_passed_to_annotator(workdir):
     # The annotator copies these into its exported .json.
-    html = _render(workdir, "tnp_report.html", "did=DOC-1", "version=A2", "date=2026-11-03")
-    assert '<script data-did="DOC-1" data-version="A2" data-date="2026-11-03" data-tnp="9.9.9">' in html
-    assert '<script data-did data-version data-date data-tnp="9.9.9">' in _render(workdir, "tnp_book.html")
+    html = _render(workdir, "tnp_report.html", "did=DOC-1", "version=A2", "date=2026-11-03",
+                   "content_hash=0123456789ab")
+    assert ('<script data-did="DOC-1" data-version="A2" data-date="2026-11-03" '
+            'data-content="0123456789ab" data-tnp="9.9.9">') in html
+    assert '<script data-did data-version data-date data-content data-tnp="9.9.9">' \
+        in _render(workdir, "tnp_book.html")

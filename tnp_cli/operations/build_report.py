@@ -3,11 +3,11 @@ import re
 import shlex
 import subprocess
 
-import yaml
-
 from tnp_cli import __version__
 from tnp_cli.common import pandoc_filters
 from tnp_cli.common.configuration import Configuration
+from tnp_cli.common.content_hash import content_hash
+from tnp_cli.common.front_matter import read_front_matter, strip_front_matter
 from tnp_cli.common.pandoc_runner import run_pandoc, split_command
 from tnp_cli.common.resource_locator import resource_path
 from tnp_cli.common.types import TnpError
@@ -19,7 +19,6 @@ FILTERS = ("plantuml", "mermaid", "todo_tag", "citation_backrefs", "center_image
 META_FIELDS = ("did", "version", "date", "tags")
 TEMPLATE = "tnp_report.html"
 
-_FRONT_MATTER = re.compile(r"\A---[ \t]*\r?\n(.*?)\r?\n(?:---|\.\.\.)[ \t]*(?:\r?\n|\Z)", re.DOTALL)
 _ATX_H1 = re.compile(r"^ {0,3}#(?:[ \t]+|$)")
 _SETEXT_H1 = re.compile(r"^ {0,3}=+[ \t]*$")
 _FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})")
@@ -84,18 +83,6 @@ def _resolve_existing(path, base_dir, what):
     return resolved
 
 
-def read_front_matter(text):
-    """The YAML front-matter as a dict, scalars kept as written ({} if absent or invalid)."""
-    match = _FRONT_MATTER.match(text)
-    if not match:
-        return {}
-    try:
-        data = yaml.load(match.group(1), Loader=yaml.BaseLoader)
-    except yaml.YAMLError:
-        return {}
-    return data if isinstance(data, dict) else {}
-
-
 def _metadata_block_end(lines, index):
     """Index of the line closing a pandoc YAML block opened at `index`, or None.
 
@@ -114,7 +101,7 @@ def _metadata_block_end(lines, index):
 
 def count_body_h1(text):
     """Number of level-1 headings in a Markdown body (YAML blocks and code ignored)."""
-    lines = _FRONT_MATTER.sub("", text, count=1).splitlines()
+    lines = strip_front_matter(text).splitlines()
     count = 0
     fence = None
     previous = ""
@@ -188,6 +175,7 @@ def make_html_report(document, biblio=None):
         metadata += [("tags", tag) for tag in tags if isinstance(tag, str)]
     if _has_meta(front_matter):
         metadata.append(("has_meta", "1"))
+    metadata.append(("content_hash", content_hash([text])))
     command = _html_command(configuration, document_dir, [document], output, metadata,
                             bibliography)
     return _run_build(configuration, command, document_dir, output)

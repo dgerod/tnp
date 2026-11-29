@@ -1,5 +1,6 @@
 """`build_book html` on the example book, with fake diagram tools."""
 
+import re
 import shutil
 
 import pytest
@@ -23,6 +24,17 @@ def test_title_and_metadata_from_book_yaml(book_html):
     assert '<p class="tnp-keywords"><span>Keywords:</span> tnp, example, book, biblio, plantuml, mermaid, mathjax</p>' \
         in book_html
 
+
+
+def test_content_hash_of_the_chapters(tnp, examples_workspace, book_html):
+    def content(html):
+        return re.search(r'<script data-did[^>]* data-content="([0-9a-f]{12})"', html).group(1)
+    before = content(book_html)
+    chapter = examples_workspace / "examples" / "book" / "chapter1_intro.md"
+    chapter.write_text(chapter.read_text(encoding="utf-8") + "\nOne more sentence.\n", encoding="utf-8")
+    result = tnp("build_book", "html", "examples/book/book.yaml")
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert content((examples_workspace / "build" / "example-book.html").read_text(encoding="utf-8")) != before
 
 def test_toc_lists_chapters_in_order(book_html):
     chapters = ["#introduction", "#figures-and-diagrams", "#mathematics",

@@ -1,7 +1,7 @@
 (() => {
   'use strict';
   if (window.__anotador) return;
-  window.__anotador = { normalize, load };
+  window.__anotador = { normalize, load, mismatch, exportData };
 
   const PARAMS = (document.currentScript && document.currentScript.dataset) || {};
   const KEY = 'anotador:v1:' + location.pathname;
@@ -189,20 +189,30 @@
 
   function docInfo() {
     return { title: document.title, did: PARAMS.did || '', version: PARAMS.version || '', date: PARAMS.date || '',
-             tnp: PARAMS.tnp || '' };
+             content: PARAMS.content || '', tnp: PARAMS.tnp || '' };
   }
 
   function mismatch(theirs) {
-    if (!theirs) return [];
+    if (!theirs) return '';
     const ours = docInfo();
-    return [['did', 'DID'], ['version', 'Version'], ['date', 'Date']]
-      .filter(([k]) => theirs[k] && ours[k] && theirs[k] !== ours[k])
-      .map(([k, label]) => label + ': ' + theirs[k] + ' (file) / ' + ours[k] + ' (this page)');
+    const differs = k => theirs[k] && ours[k] && theirs[k] !== ours[k];
+    const line = (k, label) => label + ': ' + theirs[k] + ' (file) / ' + ours[k] + ' (this page)';
+    if (differs('did')) return 'These annotations were made on another document:\n\n' + line('did', 'DID');
+    const versions = [['version', 'Version'], ['date', 'Date']].filter(([k]) => differs(k));
+    if (versions.length)
+      return 'These annotations were made on another version of this document:\n\n' +
+        versions.map(([k, label]) => line(k, label)).join('\n');
+    if (differs('content'))
+      return 'The text of this document has changed since these annotations were made, but its version has not.';
+    return '';
+  }
+
+  function exportData() {
+    return { document: docInfo(), exported: new Date().toISOString(), annotations: notes };
   }
 
   function exportJSON() {
-    const data = { page: location.pathname, document: docInfo(), exported: new Date().toISOString(), annotations: notes };
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const blob = new Blob([JSON.stringify(exportData(), null, 2)], { type: 'application/json' });
     const link = document.createElement('a');
     link.href = URL.createObjectURL(blob);
     link.download = decodeURIComponent(location.pathname.split('/').pop() || 'page').replace(/\.html?$/i, '') + '.annotations.json';
@@ -220,8 +230,8 @@
       return;
     }
     const diff = mismatch(data.document);
-    if (diff.length && !await ask('These annotations were made on another document or version:\n\n' + diff.join('\n') +
-        '\n\nHighlights whose text has changed will show as "Not visible now".', 'Import anyway')) return;
+    if (diff && !await ask(diff + '\n\nHighlights whose text has changed will show as "Not visible now".',
+        'Import anyway')) return;
     for (const a of incoming) {
       const i = notes.findIndex(n => n.id === a.id);
       if (i >= 0) { unwrap(a.id); notes[i] = a; } else notes.push(a);
