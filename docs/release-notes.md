@@ -8,7 +8,7 @@ What is new for you in each version of tnp, newest first.
 - When readers highlight text, they choose how important the remark is
   (critical, high, medium or low) instead of a color, and each level has its
   own color. Highlights you already have keep working and show as medium.
-- When readers import highlights, they are told whether the highlights were made on another document, on another version, or on the same version whose text has since been edited. ([#16](https://github.com/dgerod/tnp/issues/16))
+- When readers import highlights, they are told whether the highlights were made on another document, on another version, or on the same version whose text has since been edited. Only the Markdown text counts: a change to a diagram imported with `::tnp-puml{...}` or `::tnp-mmd{...}` does not trigger the warning. ([#16](https://github.com/dgerod/tnp/issues/16))
 
 ### Fixed
 - Exported highlights no longer include the location of the document on your computer. ([#15](https://github.com/dgerod/tnp/issues/15))
