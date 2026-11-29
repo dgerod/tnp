@@ -60,6 +60,8 @@ tnp/
 │   ├── common/
 │   │   ├── __init__.py
 │   │   ├── configuration.py
+│   │   ├── content_hash.py
+│   │   ├── front_matter.py
 │   │   ├── pandoc_filters.py
 │   │   ├── pandoc_runner.py
 │   │   ├── resource_locator.py

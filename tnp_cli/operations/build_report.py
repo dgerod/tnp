@@ -3,12 +3,11 @@ import re
 import shlex
 import subprocess
 
-import yaml
-
 from tnp_cli import __version__
 from tnp_cli.common import pandoc_filters
 from tnp_cli.common.configuration import Configuration
-from tnp_cli.common.content_hash import FRONT_MATTER as _FRONT_MATTER, content_hash
+from tnp_cli.common.content_hash import content_hash
+from tnp_cli.common.front_matter import read_front_matter, strip_front_matter
 from tnp_cli.common.pandoc_runner import run_pandoc, split_command
 from tnp_cli.common.resource_locator import resource_path
 from tnp_cli.common.types import TnpError
@@ -84,18 +83,6 @@ def _resolve_existing(path, base_dir, what):
     return resolved
 
 
-def read_front_matter(text):
-    """The YAML front-matter as a dict, scalars kept as written ({} if absent or invalid)."""
-    match = _FRONT_MATTER.match(text)
-    if not match:
-        return {}
-    try:
-        data = yaml.load(match.group(1), Loader=yaml.BaseLoader)
-    except yaml.YAMLError:
-        return {}
-    return data if isinstance(data, dict) else {}
-
-
 def _metadata_block_end(lines, index):
     """Index of the line closing a pandoc YAML block opened at `index`, or None.
 
@@ -114,7 +101,7 @@ def _metadata_block_end(lines, index):
 
 def count_body_h1(text):
     """Number of level-1 headings in a Markdown body (YAML blocks and code ignored)."""
-    lines = _FRONT_MATTER.sub("", text, count=1).splitlines()
+    lines = strip_front_matter(text).splitlines()
     count = 0
     fence = None
     previous = ""

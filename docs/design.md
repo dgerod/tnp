@@ -120,7 +120,7 @@ Both builds produce HTML only. Each module has its own private copy of the pando
 **Report** (`operations/build_report.py`): builds a single Markdown file with the `tnp_report.html` template.
 
 - The title is the single top-level `#` heading of the body. `count_body_h1` counts ATX and setext level-1 headings, ignoring the front-matter and fenced code; a count other than one, or a `title` key in the front-matter, is rejected before running pandoc. pandoc is run with `--shift-heading-level-by=-1`, which turns that heading into the document title and the `##` sections into the top level of the table of contents.
-- The front-matter is read as plain strings (YAML `BaseLoader`) by `read_front_matter`; a missing or invalid front-matter reads as empty. `did`, `version`, `date` and `tags` are passed again with `--metadata`, which takes precedence. pandoc's own YAML reading would otherwise turn `did: 002` into `2` and `version: 1.10` into `1.1`.
+- The front-matter is read as plain strings (YAML `BaseLoader`) by `read_front_matter` (`common/front_matter.py`); a missing or invalid front-matter reads as empty. `did`, `version`, `date` and `tags` are passed again with `--metadata`, which takes precedence. pandoc's own YAML reading would otherwise turn `did: 002` into `2` and `version: 1.10` into `1.1`.
 - The bibliography is the `-b` option (resolved against the current directory) or else the front-matter `bibliography` (resolved against the document's directory); either is passed to pandoc as an absolute path.
 - The output is `<build>/<document stem>.html`.
 
@@ -152,7 +152,7 @@ def make_html_book(config_file):
 - `tnp_report.html` and `tnp_book.html` are self-contained and differ only in the body class: each holds the head (meta tags, CSS, highlighting CSS, MathJax), the title header (title, author), the sidebar (metadata box, above the table of contents) and the main content (body, footer with the tnp version), then the scripts; the annotator's script tag passes it the DID, version, date, content hash and tnp version as `data-*` attributes. A change to one must be mirrored in the other.
 - `assets/tnp-common.css` — layout (centered page, boxed sticky table of contents, responsive below 900 px), light and dark color schemes, the `todo` style, citation and reference styles, print rules (light colors, smaller type, the sidebar printed as front matter with the table of contents unfolded to two levels, full-width tables whose columns ignore pandoc's `colgroup`, images limited to 9 cm, and in a book a page break before each chapter; the paper size is left to the print dialog).
 - `assets/tnp-base.js` — folds and unfolds the table of contents as an accordion (sections start folded, opening one folds its siblings, *Collapse all* / *Expand all*), highlights the section being read and unfolds it, and shows a popup with the reference (and a *See full reference* link) when a citation is hovered or focused.
-- `assets/annotator.js` — lets the reader highlight text and add notes, with a side panel that lists them and exports or imports them as a `<page>.annotations.json` file. Each annotation has a severity (`critical`, `high`, `medium` or `low`, defined in `SEVERITIES` with the color that draws it); the JSON stores the severity, not the color, and an annotation without a valid severity (such as one saved before severities, which stored a `color`) is read as `medium`. The export records the document's title, DID, version, date and content hash, received as `data-*` attributes on its script tag, and never the page's path or URL. On import, one warning asks for confirmation, the first that applies: another DID (another document), another version or date (another version), or the same version with another content hash (the text was edited without a new version); a file exported without a content hash only gets the first two. The content hash (`tnp_cli/common/content_hash.py`) is computed at build time from the Markdown sources without their front-matter (a book's chapters in `toc` order) and passed to pandoc as `content_hash`; it is not computed in the browser because MathJax rewrites the page's text. The annotations are kept in the browser's `localStorage`, one list per page, and found again by their text and the text around it, so they survive a rebuild that does not change that text. The UI lives in a shadow DOM, uses no network, and is hidden when printing. `window.__anotador`, which keeps a second copy of the script from starting, exposes its pure helpers (`normalize`, `load`, `mismatch`, `exportData`) to `tests/unit/test_annotator.py`.
+- `assets/annotator.js` — lets the reader highlight text and add notes, with a side panel that lists them and exports or imports them as a `<page>.annotations.json` file. Each annotation has a severity (`critical`, `high`, `medium` or `low`, defined in `SEVERITIES` with the color that draws it); the JSON stores the severity, not the color, and an annotation without a valid severity (such as one saved before severities, which stored a `color`) is read as `medium`. The export records the document's title, DID, version, date and content hash, received as `data-*` attributes on its script tag, and never the page's path or URL. On import, one warning asks for confirmation, the first that applies: another DID (another document), another version or date (another version), or the same version with another content hash (the text was edited without a new version); a file exported without a content hash only gets the first two. The content hash (`common/content_hash.py`, which strips the front-matter with `common/front_matter.py`) is computed at build time from the Markdown sources without their front-matter (a book's chapters in `toc` order) and passed to pandoc as `content_hash`; it is not computed in the browser because MathJax rewrites the page's text. The annotations are kept in the browser's `localStorage`, one list per page, and found again by their text and the text around it, so they survive a rebuild that does not change that text. The UI lives in a shadow DOM, uses no network, and is hidden when printing. `window.__anotador`, which keeps a second copy of the script from starting, exposes its pure helpers (`normalize`, `load`, `mismatch`, `exportData`) to `tests/unit/test_annotator.py`.
 - `assets/mathjax/tex-svg-full.js` — MathJax 3.2.2, vendored (Apache 2.0). It is referenced only when the document contains math, and embedded by `--embed-resources`. The SVG output carries its fonts inside the script and the `-full` bundle preloads every TeX extension, so nothing is fetched at view time; the MathJax context menu is disabled because its accessibility tools load code from a CDN. MathJax 4 is not used because it loads fonts as separate files.
 - `pandoc-csl/ieee-with-url.csl` — the IEEE style from the official CSL repository (which has no separate "with URL" variant; the standard IEEE style already prints URLs as "Available: ...").
 
@@ -365,7 +365,7 @@ Solid arrows are direct imports from the operation; dotted arrows are the transi
 
 ### 6.1 common
 
-Internal dependencies within `common` (arrows mean "imports from"; `types`, `resource_locator`, `version_compare` and `workspace_locator` have no intra-`common` dependencies, and `pandoc_runner` depends only on `types`):
+Internal dependencies within `common` (arrows mean "imports from"; `types`, `resource_locator`, `version_compare`, `workspace_locator` and `front_matter` have no intra-`common` dependencies, `pandoc_runner` depends only on `types`, and `content_hash` only on `front_matter`):
 
 ```mermaid
 flowchart TB
@@ -377,6 +377,8 @@ flowchart TB
     pandoc_filters["pandoc_filters"]
     resource_locator["resource_locator"]
     types["types"]
+    content_hash["content_hash"]
+    front_matter["front_matter"]
     workspace --> configuration
     workspace --> version_compare
     workspace --> resource_locator
@@ -386,6 +388,7 @@ flowchart TB
     configuration --> types
     pandoc_runner --> types
     pandoc_filters --> resource_locator
+    content_hash --> front_matter
     classDef default fill:#E8E8F8,stroke:#8888BB,color:#000
     classDef green fill:#D5E8D4,stroke:#82B366,color:#000
 ```
@@ -396,15 +399,20 @@ flowchart TB
 flowchart TB
     OP["operations.build_report"]
     CFG["common.configuration"]
+    CH["common.content_hash"]
+    FM["common.front_matter"]
     PF["common.pandoc_filters"]
     PR["common.pandoc_runner"]
     RL["common.resource_locator"]
     TY["common.types"]
     OP --> CFG
+    OP --> CH
+    OP --> FM
     OP --> PF
     OP --> PR
     OP --> RL
     OP --> TY
+    CH -.-> FM
     PF -.-> RL
     class OP green
     classDef default fill:#E8E8F8,stroke:#8888BB,color:#000
@@ -413,21 +421,25 @@ flowchart TB
 
 ### 6.3 build_book
 
-Same dependencies as `build_report`.
+Same dependencies as `build_report`, except `front_matter`, which it reaches only through `content_hash` (a book's metadata comes from `book.yaml`).
 
 ```mermaid
 flowchart TB
     OP["operations.build_book"]
     CFG["common.configuration"]
+    CH["common.content_hash"]
+    FM["common.front_matter"]
     PF["common.pandoc_filters"]
     PR["common.pandoc_runner"]
     RL["common.resource_locator"]
     TY["common.types"]
     OP --> CFG
+    OP --> CH
     OP --> PF
     OP --> PR
     OP --> RL
     OP --> TY
+    CH -.-> FM
     PF -.-> RL
     class OP green
     classDef default fill:#E8E8F8,stroke:#8888BB,color:#000
