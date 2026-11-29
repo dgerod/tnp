@@ -1,5 +1,6 @@
 """`build_report html` on the example report, with fake diagram tools."""
 
+import re
 import shutil
 
 import pytest
@@ -34,6 +35,24 @@ def test_metadata_values_are_kept_as_written(tnp, fake_workspace):
     assert "<dt>Version</dt><dd>1.10</dd>" in html
     assert '<p class="tnp-keywords"><span>Keywords:</span> 2024, x</p>' in html
 
+
+
+def _content_attribute(html):
+    return re.search(r'<script data-did[^>]* data-content="([0-9a-f]{12})"', html).group(1)
+
+
+def test_content_hash_changes_with_the_text_only(tnp, fake_workspace):
+    note = fake_workspace / "note.md"
+    html = fake_workspace / "build" / "note.html"
+    hashes = []
+    for text in ("---\nversion: A1\n---\n# Note\n\nText.\n",
+                 "---\nversion: A2\n---\n# Note\n\nText.\n",     # metadata only
+                 "---\nversion: A2\n---\n# Note\n\nOther text.\n"):
+        note.write_text(text, encoding="utf-8")
+        result = tnp("build_report", "html", "note.md")
+        assert result.returncode == 0, result.stderr
+        hashes.append(_content_attribute(html.read_text(encoding="utf-8")))
+    assert hashes[0] == hashes[1] != hashes[2]
 
 def test_todo_tags(report_html):
     text = report_html.replace("\n", " ")

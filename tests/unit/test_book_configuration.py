@@ -3,7 +3,8 @@ import os
 import pytest
 
 from tnp_cli.common.types import TnpError
-from tnp_cli.operations.build_book import _read_configuration
+from tnp_cli.common.content_hash import content_hash
+from tnp_cli.operations.build_book import _chapters_hash, _read_configuration
 
 
 @pytest.fixture
@@ -55,3 +56,16 @@ def test_invalid_configuration(book, text, message):
 def test_missing_file(tmp_path):
     with pytest.raises(TnpError, match="cannot read"):
         _read_configuration(os.path.join(str(tmp_path), "book.yaml"))
+
+
+def test_chapters_hash_in_toc_order(tmp_path):
+    (tmp_path / "c1.md").write_text("# One\n", encoding="utf-8")
+    (tmp_path / "c2.md").write_text("# Two\n", encoding="utf-8")
+    chapters = [str(tmp_path / "c1.md"), str(tmp_path / "c2.md")]
+    assert _chapters_hash(chapters) == content_hash(["# One\n", "# Two\n"])
+
+
+def test_unreadable_chapter_is_reported(tmp_path):
+    (tmp_path / "c1.md").write_bytes(b"\xff\xfe not utf-8")
+    with pytest.raises(TnpError, match="cannot read"):
+        _chapters_hash([str(tmp_path / "c1.md")])

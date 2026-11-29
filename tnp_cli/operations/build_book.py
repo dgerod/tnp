@@ -7,6 +7,7 @@ import yaml
 from tnp_cli import __version__
 from tnp_cli.common import pandoc_filters
 from tnp_cli.common.configuration import Configuration
+from tnp_cli.common.content_hash import content_hash
 from tnp_cli.common.pandoc_runner import run_pandoc, split_command
 from tnp_cli.common.resource_locator import resource_path
 from tnp_cli.common.types import TnpError
@@ -120,6 +121,18 @@ def _tags_metadata(tags):
     return [("tags", tag) for tag in tags]
 
 
+def _chapters_hash(chapters):
+    """content_hash of the chapters, in the order of the table of contents."""
+    texts = []
+    for chapter in chapters:
+        try:
+            with open(chapter, encoding="utf-8") as source:
+                texts.append(source.read())
+        except (OSError, UnicodeDecodeError) as error:
+            raise TnpError("cannot read %s: %s" % (chapter, error)) from error
+    return content_hash(texts)
+
+
 def make_html_book(config_file):
     title, file_name, tags, chapters, biblio, base_dir, data = _read_configuration(config_file)
     configuration = Configuration()
@@ -130,7 +143,8 @@ def make_html_book(config_file):
     metadata += _tags_metadata(tags)
     if _has_meta({**data, "tags": tags}):
         metadata.append(("has_meta", "1"))
+    metadata.append(("content_hash", _chapters_hash(chapters)))
 
-    output = os.path.join(configuration.build_directory(), file_name + ".html")
+    output =os.path.join(configuration.build_directory(), file_name + ".html")
     command = _html_command(configuration, base_dir, chapters, output, metadata, biblio)
     return _run_build(configuration, command, base_dir, output)

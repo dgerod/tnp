@@ -8,6 +8,7 @@ import yaml
 from tnp_cli import __version__
 from tnp_cli.common import pandoc_filters
 from tnp_cli.common.configuration import Configuration
+from tnp_cli.common.content_hash import FRONT_MATTER as _FRONT_MATTER, content_hash
 from tnp_cli.common.pandoc_runner import run_pandoc, split_command
 from tnp_cli.common.resource_locator import resource_path
 from tnp_cli.common.types import TnpError
@@ -19,7 +20,6 @@ FILTERS = ("plantuml", "mermaid", "todo_tag", "citation_backrefs", "center_image
 META_FIELDS = ("did", "version", "date", "tags")
 TEMPLATE = "tnp_report.html"
 
-_FRONT_MATTER = re.compile(r"\A---[ \t]*\r?\n(.*?)\r?\n(?:---|\.\.\.)[ \t]*(?:\r?\n|\Z)", re.DOTALL)
 _ATX_H1 = re.compile(r"^ {0,3}#(?:[ \t]+|$)")
 _SETEXT_H1 = re.compile(r"^ {0,3}=+[ \t]*$")
 _FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})")
@@ -188,6 +188,7 @@ def make_html_report(document, biblio=None):
         metadata += [("tags", tag) for tag in tags if isinstance(tag, str)]
     if _has_meta(front_matter):
         metadata.append(("has_meta", "1"))
+    metadata.append(("content_hash", content_hash([text])))
     command = _html_command(configuration, document_dir, [document], output, metadata,
                             bibliography)
     return _run_build(configuration, command, document_dir, output)

@@ -11,14 +11,16 @@ from tnp_cli.common.resource_locator import resource_path
 pytestmark = pytest.mark.skipif(shutil.which("node") is None, reason="node not installed")
 
 # Loads annotator.js in a context with just enough of a page for it to start: the document
-# is still loading, so the UI is never built. Reads {"stored": ..., "call": ..., "args": ...}
-# from stdin and prints what window.__anotador[call](...args) returns.
+# is still loading, so the UI is never built. Reads {"stored": ..., "page": ..., "call": ...,
+# "args": ...} from stdin, where "page" holds the script tag's data-* attributes, and prints
+# what window.__anotador[call](...args) returns.
 HARNESS = r"""
 const vm = require('vm'), fs = require('fs');
 const input = JSON.parse(fs.readFileSync(0, 'utf8'));
 const store = { 'anotador:v1:/doc.html': input.stored };
 const page = {
-  document: { currentScript: null, readyState: 'loading', addEventListener() {} },
+  document: { currentScript: { dataset: input.page || {} }, title: 'The Title',
+              readyState: 'loading', addEventListener() {} },
   location: { pathname: '/doc.html' },
   localStorage: { getItem: k => store[k] ?? null, setItem() {} },
   MutationObserver: class { observe() {} disconnect() {} },
@@ -32,11 +34,12 @@ process.stdout.write(JSON.stringify(result));
 """
 
 
-def _call(call, *args, stored=None):
+def _call(call, *args, stored=None, page=None):
     script = resource_path("pandoc-templates", "assets", "annotator.js")
     result = subprocess.run(["node", "-e", HARNESS, script], capture_output=True, text=True,
                             encoding="utf-8",
-                            input=json.dumps({"call": call, "args": list(args), "stored": stored}))
+                            input=json.dumps({"call": call, "args": list(args), "stored": stored,
+                                              "page": page}))
     assert result.returncode == 0, result.stderr
     return json.loads(result.stdout)
 
@@ -72,3 +75,49 @@ def test_stored_annotations_are_normalized_on_load():
 @pytest.mark.parametrize("stored", [None, "not json"])
 def test_load_without_valid_storage_is_empty(stored):
     assert _call("load", stored=stored) == []
+
+
+PAGE = {"did": "DOC-1", "version": "A2", "date": "2026-11-03", "content": "0123456789ab",
+        "tnp": "9.9.9"}
+
+
+def test_export_identifies_the_document_by_its_metadata_only():
+    data = _call("exportData", stored=json.dumps([{"id": "a", "exact": "x", "severity": "low"}]),
+                 page=PAGE)
+    assert set(data) == {"document", "exported", "annotations"}   # no page path or URL
+    assert data["document"] == {"title": "The Title", **PAGE}
+    assert data["annotations"] == [{"id": "a", "exact": "x", "severity": "low"}]
+
+
+@pytest.mark.parametrize("theirs", [
+    PAGE,
+    {**PAGE, "tnp": "0.0.1"},                       # another tnp version is not a difference
+    {k: v for k, v in PAGE.items() if k != "content"},   # exported before the content hash
+    {"did": "", "version": "", "date": "", "content": ""},
+    None,                                           # a bare list of annotations
+])
+def test_no_warning_for_the_same_document(theirs):
+    assert _call("mismatch", theirs, page=PAGE) == ""
+
+
+def test_another_document_wins_over_other_differences():
+    message = _call("mismatch", {**PAGE, "did": "DOC-9", "version": "A1", "content": "x"}, page=PAGE)
+    assert message == "These annotations were made on another document:\n\nDID: DOC-9 (file) / DOC-1 (this page)"
+
+
+def test_another_version_does_not_mention_the_text():
+    message = _call("mismatch", {**PAGE, "version": "A1", "date": "2026-10-01", "content": "x"},
+                    page=PAGE)
+    assert message == ("These annotations were made on another version of this document:\n\n"
+                       "Version: A1 (file) / A2 (this page)\nDate: 2026-10-01 (file) / 2026-11-03 (this page)")
+
+
+def test_text_changed_in_the_same_version():
+    message = _call("mismatch", {**PAGE, "content": "ffffffffffff"}, page=PAGE)
+    assert message == ("The text of this document has changed since these annotations were made, "
+                       "but its version has not.")
+
+
+def test_page_without_content_hash_does_not_warn_about_the_text():
+    page = {k: v for k, v in PAGE.items() if k != "content"}
+    assert _call("mismatch", {**PAGE, "content": "ffffffffffff"}, page=page) == ""

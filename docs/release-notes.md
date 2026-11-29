@@ -8,8 +8,10 @@ What is new for you in each version of tnp, newest first.
 - When readers highlight text, they choose how important the remark is
   (critical, high, medium or low) instead of a color, and each level has its
   own color. Highlights you already have keep working and show as medium.
+- When readers import highlights, they are told whether the highlights were made on another document, on another version, or on the same version whose text has since been edited. ([#16](https://github.com/dgerod/tnp/issues/16))
 
 ### Fixed
+- Exported highlights no longer include the location of the document on your computer. ([#15](https://github.com/dgerod/tnp/issues/15))
 - On Windows, printed documents now get the paper layout added in 0.1.2.
 
 ## [0.1.2](https://github.com/dgerod/tnp/compare/v0.1.1...v0.1.2) — 2026-11-19
