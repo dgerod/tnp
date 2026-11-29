@@ -27,6 +27,6 @@ pipx install "git+https://github.com/dgerod/tnp.git@v0.1.2"
 tnp --version
 ```
 
-See the [user manual](docs/user-manual.md) for prerequisites, installing with pip and setting up a workspace, and the [troubleshooting guide](docs/troubleshooting.md) if something goes wrong.
+See the [user manual](docs/user-manual.md) for prerequisites, installing with pip and setting up a workspace, and the [troubleshooting guide](docs/troubleshooting.md) if something goes wrong. The [release notes](docs/release-notes.md) list what is new in each version.
 
 And it is released under the [MIT License](LICENSE).

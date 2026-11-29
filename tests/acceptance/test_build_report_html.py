@@ -52,6 +52,24 @@ def test_diagrams_and_image_are_embedded(report_html):
     assert any(">tnp</text>" in svg for svg in svgs)       # images/tnp-logo.svg
 
 
+def test_diagrams_are_centered(tnp, fake_workspace):
+    (fake_workspace / "diagrams").mkdir()
+    (fake_workspace / "diagrams" / "flow.puml").write_text("A -> B\n", encoding="utf-8")
+    (fake_workspace / "diagrams" / "flow.mmd").write_text("graph LR\n  A --> B\n", encoding="utf-8")
+    (fake_workspace / "note.md").write_text(
+        "# Note\n\n```plantuml\nX -> Y\n```\n\n```mermaid\ngraph LR\n  X --> Y\n```\n\n"
+        "::tnp-puml{diagrams/flow.puml}\n\n::tnp-mmd{diagrams/flow.mmd}\n", encoding="utf-8")
+    result = tnp("build_report", "html", "note.md")
+    assert result.returncode == 0, result.stdout + result.stderr
+    html = (fake_workspace / "build" / "note.html").read_text(encoding="utf-8")
+    centered = [embedded_svgs(block.split("</div>", 1)[0])
+                for block in html.split('<div class="tnp-image">')[1:]]
+    assert len(centered) == 4 and all(len(svgs) == 1 for svgs in centered)
+    svgs = [svgs[0] for svgs in centered]
+    assert sum("fake plantuml" in svg for svg in svgs) == 2  # fenced block + imported file
+    assert sum("fake mermaid" in svg for svg in svgs) == 2
+
+
 def test_citations_and_math(report_html):
     assert 'href="#ref-shannon1948"' in report_html
     assert 'class="citation-backref"' in report_html
