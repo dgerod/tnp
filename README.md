@@ -15,7 +15,7 @@ Features:
 - **Mathematics:** LaTeX formulas rendered with MathJax.
 - **Citations:** BibTeX bibliographies, with numbered references that link back to where they are cited.
 - **Annotations:** `::tnp-todo{...}` and `::: tnp-todo` highlight remarks and pending work in the text.
-- **Reader comments:** in the built HTML, readers can highlight text and add notes, list them in a side panel, and export or import them as a `.annotations.json` file to share them.
+- **Reader comments:** in the built HTML, readers can highlight text with a severity (critical, high, medium or low) and add notes, list them in a side panel, and export or import them as a `.annotations.json` file to share them.
 - **Self-contained output:** styles, images, diagrams and MathJax are embedded, so the HTML opens without network access and prints to PDF from the browser.
 
 It requires Python 3.10+ and [pandoc](https://pandoc.org). Diagrams need extra tools only if your notes use them: [PlantUML](https://plantuml.com) (`plantuml.jar` and a Java runtime) and [Mermaid CLI](https://github.com/mermaid-js/mermaid-cli) (`mmdc`, installed with Node.js). 

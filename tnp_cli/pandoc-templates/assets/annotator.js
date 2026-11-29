@@ -5,13 +5,14 @@
 
   const PARAMS = (document.currentScript && document.currentScript.dataset) || {};
   const KEY = 'anotador:v1:' + location.pathname;
-  const COLORS = { yellow: [255, 205, 0], green: [60, 200, 110], blue: [70, 150, 255], pink: [255, 90, 160] };
+  const SEVERITIES = { critical: '#7E22CE', high: '#DC2626', medium: '#F59E0B', low: '#10B981' };
+  const DEFAULT_SEVERITY = 'medium';
   const USER_KEY = 'anotador:v1:user';
   const CTX = 32;
   const SKIP = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEXTAREA', 'SELECT', 'OPTION', 'TEMPLATE']);
 
   let notes = load();
-  let lastColor = 'yellow';
+  let lastSeverity = DEFAULT_SEVERITY;
   let lastUser = loadUser();
   let pending = null;
   let editing = null;
@@ -24,7 +25,16 @@
   });
 
   function load() {
-    try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { return []; }
+    try { return (JSON.parse(localStorage.getItem(KEY)) || []).map(normalize); } catch (e) { return []; }
+  }
+  function normalize(a) {
+    const { color, ...rest } = a;
+    return { ...rest, severity: SEVERITIES[a.severity] ? a.severity : DEFAULT_SEVERITY };
+  }
+  function rgba(severity, alpha) {
+    const hex = SEVERITIES[severity] || SEVERITIES[DEFAULT_SEVERITY];
+    const n = parseInt(hex.slice(1), 16);
+    return `rgba(${n >> 16}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
   }
   function loadUser() {
     try { return localStorage.getItem(USER_KEY) || ''; } catch (e) { return ''; }
@@ -89,8 +99,7 @@
   function marksOf(id) { return document.querySelectorAll('mark.anot-hl[data-anot="' + id + '"]'); }
 
   function paint(m, a) {
-    const [r, g, b] = COLORS[a.color] || COLORS.yellow;
-    m.style.backgroundColor = `rgba(${r}, ${g}, ${b}, .42)`;
+    m.style.backgroundColor = rgba(a.severity, .42);
     m.classList.toggle('anot-note', !!a.note);
   }
   function repaint(a) { marksOf(a.id).forEach(m => paint(m, a)); }
@@ -138,11 +147,11 @@
   }
   function observe() { observer.observe(document.body, { childList: true, subtree: true, characterData: true }); }
 
-  function create(color, withNote) {
+  function create(severity, withNote) {
     if (!pending) return;
-    lastColor = color;
+    lastSeverity = severity;
     const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-    notes.push({ id, color, note: '', user: lastUser, created: new Date().toISOString(), ...pending });
+    notes.push({ id, severity, note: '', user: lastUser, created: new Date().toISOString(), ...pending });
     pending = null;
     getSelection().removeAllRanges();
     toolbar.hidden = true;
@@ -205,7 +214,7 @@
     let data, incoming;
     try {
       data = JSON.parse(await file.text());
-      incoming = (Array.isArray(data) ? data : data.annotations || []).filter(a => a && a.id && a.exact);
+      incoming = (Array.isArray(data) ? data : data.annotations || []).filter(a => a && a.id && a.exact).map(normalize);
     } catch (e) {
       tell('Could not read the file. Is it a .json exported by the annotator?');
       return;
@@ -291,8 +300,8 @@
   `;
 
   function dots() {
-    return Object.entries(COLORS).map(([name, [r, g, b]]) =>
-      `<button class="dot" data-color="${name}" style="--c:rgb(${r},${g},${b})" title="${name}" aria-label="Highlight in ${name}"></button>`
+    return Object.entries(SEVERITIES).map(([name, hex]) =>
+      `<button class="dot" data-severity="${name}" style="--c:${hex}" title="${name}" aria-label="Mark as ${name}"></button>`
     ).join('');
   }
 
@@ -356,14 +365,14 @@
     toolbar.addEventListener('click', e => {
       const b = e.target.closest('button');
       if (!b) return;
-      if (b.dataset.color) create(b.dataset.color, false);
-      else if (b.dataset.act === 'note') create(lastColor, true);
+      if (b.dataset.severity) create(b.dataset.severity, false);
+      else if (b.dataset.act === 'note') create(lastSeverity, true);
     });
 
     pop.addEventListener('click', e => {
       const b = e.target.closest('button');
       if (!b || !editing) return;
-      if (b.dataset.color) { editing.color = lastColor = b.dataset.color; repaint(editing); markColor(); save(); }
+      if (b.dataset.severity) { editing.severity = lastSeverity = b.dataset.severity; repaint(editing); markSeverity(); save(); }
       else if (b.dataset.act === 'delete') remove(editing);
       else if (b.dataset.act === 'done') closePop();
     });
@@ -409,8 +418,8 @@
     el.style.left = left + 'px';
   }
 
-  function markColor() {
-    pop.querySelectorAll('.dot').forEach(d => d.setAttribute('aria-pressed', String(d.dataset.color === editing.color)));
+  function markSeverity() {
+    pop.querySelectorAll('.dot').forEach(d => d.setAttribute('aria-pressed', String(d.dataset.severity === editing.severity)));
   }
 
   function openPop(id) {
@@ -419,7 +428,7 @@
     editing = a;
     toolbar.hidden = true;
     setTheme();
-    markColor();
+    markSeverity();
     who.value = a.user || '';
     ta.value = a.note || '';
     const m = marksOf(id)[0];
@@ -452,10 +461,10 @@
       return x.m.compareDocumentPosition(y.m) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1;
     });
     for (const { a, m } of rows) {
-      const [r, g, b] = COLORS[a.color] || COLORS.yellow;
       const li = document.createElement('li');
       li.className = 'item';
-      li.style.setProperty('--c', `rgb(${r},${g},${b})`);
+      li.style.setProperty('--c', rgba(a.severity, 1));
+      li.title = a.severity;
       const q = document.createElement('div');
       q.className = 'quote';
       const t = a.exact.replace(/\s+/g, ' ').trim();
