@@ -11,6 +11,8 @@ What is new for you in each version of tnp, newest first.
 - When readers import highlights, they are told whether the highlights were made on another document, on another version, or on the same version whose text has since been edited. Only the Markdown text counts: a change to a diagram imported with `::tnp-puml{...}` or `::tnp-mmd{...}` does not trigger the warning. ([#16](https://github.com/dgerod/tnp/issues/16))
 
 ### Fixed
+- A highlight stays where it was made when the same passage appears more than once in the document, for example a paragraph repeated in two chapters. Before, all of them were shown on the first one.
+- Highlights next to a formula no longer move or get lost when the formula is drawn. Formulas themselves are not highlighted: a highlight that crosses one covers the text on both sides.
 - Exported highlights no longer include the location of the document on your computer. ([#15](https://github.com/dgerod/tnp/issues/15))
 - On Windows, printed documents now get the paper layout added in 0.1.2.
 

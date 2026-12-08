@@ -121,3 +121,60 @@ def test_text_changed_in_the_same_version():
 def test_page_without_content_hash_does_not_warn_about_the_text():
     page = {k: v for k, v in PAGE.items() if k != "content"}
     assert _call("mismatch", {**PAGE, "content": "ffffffffffff"}, page=page) == ""
+
+
+# A book whose two chapters repeat the same paragraph, so the text around the phrase is
+# the same in both: only the heading it was made under tells them apart.
+PARAGRAPH = (
+    "Here the same long paragraph is repeated, and it appears in both chapters, word for word, "
+    "with no change.\n")
+CHAPTER_1 = "One\n" + PARAGRAPH
+CHAPTER_2 = "Two\n" + PARAGRAPH
+TEXT = CHAPTER_1 + CHAPTER_2
+SECTIONS = [{"id": "one", "start": 0}, {"id": "two", "start": len(CHAPTER_1)}]
+PHRASE = "appears in both"
+
+
+def _annotation(start, **anchor):
+    return {"id": "a", "exact": PHRASE, "prefix": TEXT[max(0, start - 32):start],
+            "suffix": TEXT[start + len(PHRASE):start + len(PHRASE) + 32], **anchor}
+
+
+def test_same_context_is_found_under_its_heading():
+    start = TEXT.rindex(PHRASE)
+    annotation = _annotation(start, section="two", offset=start - len(CHAPTER_1))
+    assert _call("locate", annotation, TEXT, SECTIONS) == start
+
+
+def test_same_context_under_the_first_heading():
+    start = TEXT.index(PHRASE)
+    assert _call("locate", _annotation(start, section="one", offset=start), TEXT, SECTIONS) == start
+
+
+def test_annotation_without_heading_takes_the_first_match():
+    # Annotations saved before the heading was recorded.
+    start = TEXT.rindex(PHRASE)
+    assert _call("locate", _annotation(start), TEXT, SECTIONS) == TEXT.index(PHRASE)
+
+
+def test_same_heading_is_resolved_by_the_offset():
+    text = "One\n" + PARAGRAPH + PARAGRAPH
+    start = text.rindex(PHRASE)
+    annotation = {"id": "a", "exact": PHRASE, "prefix": text[start - 32:start],
+                  "suffix": text[start + len(PHRASE):start + len(PHRASE) + 32],
+                  "section": "one", "offset": start}
+    assert _call("locate", annotation, text, [{"id": "one", "start": 0}]) == start
+
+
+def test_better_context_wins_over_the_heading():
+    # In another version the text moved to another chapter: the matching text is preferred.
+    text = "One\nNothing to see here: appears in both, really.\nTwo\n" + PARAGRAPH
+    sections = [{"id": "one", "start": 0}, {"id": "two", "start": text.index("Two")}]
+    start = TEXT.rindex(PHRASE)
+    annotation = _annotation(start, section="one", offset=0)
+    assert _call("locate", annotation, text, sections) == text.rindex(PHRASE)
+
+
+def test_text_not_in_the_page_is_not_found():
+    assert _call("locate", {"id": "a", "exact": "missing"}, TEXT, SECTIONS) == -1
+
