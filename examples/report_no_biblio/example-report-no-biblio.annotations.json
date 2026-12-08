@@ -1,0 +1,49 @@
+{
+  "document": {
+    "title": "Example report without bibliography",
+    "did": "003",
+    "version": "A1",
+    "date": "2026-10-31",
+    "content": "75fd0db43686",
+    "tnp": "0.1.3"
+  },
+  "exported": "2026-12-08T10:16:50.373Z",
+  "annotations": [
+    {
+      "id": "mxejof2pl3rs",
+      "severity": "low",
+      "note": "Add a pointer to the report with a bibliography.",
+      "user": "Reviewer",
+      "created": "2026-12-08T10:16:45.649Z",
+      "exact": "so there are no citations and no references section",
+      "prefix": "matter. It has no bibliography, ",
+      "suffix": ".\ntnp converts the report with p",
+      "section": "abstract",
+      "offset": 380
+    },
+    {
+      "id": "mxejoge58wzq",
+      "severity": "medium",
+      "note": "Mention that formulas also work when printing.",
+      "user": "Reviewer",
+      "created": "2026-12-08T10:16:47.357Z",
+      "exact": "rendered with MathJax",
+      "prefix": " is written in LaTeX syntax and ",
+      "suffix": ", embedded in the HTML so it wor",
+      "section": "mathematics",
+      "offset": 55
+    },
+    {
+      "id": "mxejohpmx01q",
+      "severity": "critical",
+      "note": "Define p_i before using it in the formula.",
+      "user": "Reviewer",
+      "created": "2026-12-08T10:16:49.066Z",
+      "exact": "measured in bits",
+      "prefix": "tropy of a discrete source is , ",
+      "suffix": ".\nChannel capacity\nThe capacity ",
+      "section": "entropy",
+      "offset": 46
+    }
+  ]
+}

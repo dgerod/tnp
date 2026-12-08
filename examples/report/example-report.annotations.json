@@ -1,0 +1,61 @@
+{
+  "document": {
+    "title": "Example report",
+    "did": "002",
+    "version": "A1",
+    "date": "2026-10-31",
+    "content": "73df41d5ab8f",
+    "tnp": "0.1.3"
+  },
+  "exported": "2026-12-08T10:16:44.601Z",
+  "annotations": [
+    {
+      "id": "mxejo9au0nxs",
+      "severity": "medium",
+      "note": "Link to the book example for readers who need several files.",
+      "user": "Reviewer",
+      "created": "2026-12-08T10:16:38.166Z",
+      "exact": "Unlike a book, a report is a single Markdown file.",
+      "prefix": " example report built with tnp. ",
+      "suffix": " Its title is the one top-level ",
+      "section": "abstract",
+      "offset": 51
+    },
+    {
+      "id": "mxejoamb036v",
+      "severity": "high",
+      "note": "Explain whether the output folder can be changed.",
+      "user": "Reviewer",
+      "created": "2026-12-08T10:16:39.875Z",
+      "exact": "at the workspace root",
+      "prefix": "en to build/example-report.html ",
+      "suffix": ". Add a screenshot of the genera",
+      "section": "how-to-build-it",
+      "offset": 161
+    },
+    {
+      "id": "mxejobxr5d5d",
+      "severity": "high",
+      "note": "Define p_i before using it in the formula.",
+      "user": "Reviewer",
+      "created": "2026-12-08T10:16:41.584Z",
+      "exact": "measured in bits",
+      "prefix": "y of a discrete source [4] is , ",
+      "suffix": ".\nChannel capacity\nThe capacity ",
+      "section": "entropy",
+      "offset": 50
+    },
+    {
+      "id": "mxejod99bluf",
+      "severity": "low",
+      "note": "Readers on touch screens cannot hover: say how they can see the reference.",
+      "user": "Reviewer",
+      "created": "2026-12-08T10:16:43.293Z",
+      "exact": "Hover a citation",
+      "prefix": "nd citations with return links.\n",
+      "suffix": " such as [4] to see the referenc",
+      "section": "conclusions",
+      "offset": 266
+    }
+  ]
+}

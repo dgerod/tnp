@@ -398,6 +398,8 @@ The repository ships worked examples under `examples/`:
 - `examples/report/` — the same features in the single-file report format (`example-report.md`, with `refs.bib`, `diagrams/` and `images/`).
 - `examples/report_no_biblio/` — the same report without a bibliography (`example-report-no-biblio.md`): no citations and no references section.
 
+Each example also has its generated HTML (`example-book.html`, `example-report.html`, `example-report-no-biblio.html`) and a file of sample reader comments for it (`example-book.annotations.json`, …), as a reviewer would export them. To see the comments, open the HTML, open the annotation panel and import that file.
+
 The example `book.yaml`:
 
 ```yaml
