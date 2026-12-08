@@ -1,7 +1,7 @@
 (() => {
   'use strict';
   if (window.__anotador) return;
-  window.__anotador = { normalize, load, mismatch, exportData };
+  window.__anotador = { normalize, load, mismatch, exportData, locate, fits };
 
   const PARAMS = (document.currentScript && document.currentScript.dataset) || {};
   const KEY = 'anotador:v1:' + location.pathname;
@@ -9,7 +9,8 @@
   const DEFAULT_SEVERITY = 'medium';
   const USER_KEY = 'anotador:v1:user';
   const CTX = 32;
-  const SKIP = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEXTAREA', 'SELECT', 'OPTION', 'TEMPLATE']);
+  const SKIP = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEXTAREA', 'SELECT', 'OPTION', 'TEMPLATE', 'MJX-CONTAINER']);
+  const HEADINGS = 'h1[id], h2[id], h3[id], h4[id], h5[id], h6[id]';
 
   let notes = load();
   let lastSeverity = DEFAULT_SEVERITY;
@@ -19,6 +20,7 @@
   let host, toolbar, pop, who, ta, panel, list, empty, fab, fileInput, dlg, dlgText, dlgOk, dlgCancel;
   let dlgDone = null;
   let renderTimer, selTimer, pointerDown = false;
+  const moved = new Set();
   const observer = new MutationObserver(() => {
     clearTimeout(renderTimer);
     renderTimer = setTimeout(renderAll, 120);
@@ -49,24 +51,26 @@
   }
 
   function textMap() {
-    const nodes = [];
+    const nodes = [], sections = [];
     let text = '';
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
       acceptNode(n) {
         for (let p = n.parentNode; p && p !== document.body; p = p.parentNode)
-          if (SKIP.has(p.nodeName)) return NodeFilter.FILTER_REJECT;
+          if (SKIP.has(p.nodeName) || (p.classList && p.classList.contains('math'))) return NodeFilter.FILTER_REJECT;
         return NodeFilter.FILTER_ACCEPT;
       }
     });
     for (let n; (n = walker.nextNode());) {
+      const h = n.parentElement && n.parentElement.closest(HEADINGS);
+      if (h && (!sections.length || sections[sections.length - 1].id !== h.id)) sections.push({ id: h.id, start: text.length });
       nodes.push({ node: n, start: text.length, end: text.length + n.data.length });
       text += n.data;
     }
-    return { text, nodes };
+    return { text, nodes, sections };
   }
 
   function describe(range) {
-    const { text, nodes } = textMap();
+    const { text, nodes, sections } = textMap();
     let start = -1, end = -1;
     for (const e of nodes) {
       if (!range.intersectsNode(e.node)) continue;
@@ -76,18 +80,43 @@
     if (start < 0 || end <= start) return null;
     const exact = text.slice(start, end);
     if (!exact.trim()) return null;
-    return { exact, prefix: text.slice(Math.max(0, start - CTX), start), suffix: text.slice(end, end + CTX) };
+    const s = sectionAt(sections, start);
+    return { exact, prefix: text.slice(Math.max(0, start - CTX), start), suffix: text.slice(end, end + CTX),
+             section: s.id, offset: start - s.start };
   }
 
-  function locate(a, text) {
-    let best = -1, bestScore = -1;
+  function sectionAt(sections, i) {
+    let found = { id: '', start: 0 };
+    for (const s of sections || []) {
+      if (s.start > i) break;
+      found = s;
+    }
+    return found;
+  }
+
+  function locate(a, text, sections) {
+    let best = -1, bestKey = null;
     for (let i = text.indexOf(a.exact); i >= 0; i = text.indexOf(a.exact, i + 1)) {
-      const after = i + a.exact.length;
-      const score = sameEnd(text.slice(Math.max(0, i - CTX), i), a.prefix || '') +
-                    sameStart(text.slice(after, after + CTX), a.suffix || '');
-      if (score > bestScore) { best = i; bestScore = score; }
+      const s = sectionAt(sections, i);
+      const here = typeof a.section === 'string' && s.id === a.section;
+      const key = [context(a, text, i),
+                   here ? 1 : 0,
+                   here && typeof a.offset === 'number' ? -Math.abs(i - s.start - a.offset) : -Infinity];
+      if (!bestKey || better(key, bestKey)) { best = i; bestKey = key; }
     }
     return best;
+  }
+  function context(a, text, i) {
+    const after = i + a.exact.length;
+    return sameEnd(text.slice(Math.max(0, i - CTX), i), a.prefix || '') +
+           sameStart(text.slice(after, after + CTX), a.suffix || '');
+  }
+  function fits(a, text, i) {
+    return context(a, text, i) === (a.prefix || '').length + (a.suffix || '').length;
+  }
+  function better(x, y) {
+    for (let k = 0; k < x.length; k++) if (x[k] !== y[k]) return x[k] > y[k];
+    return false;
   }
   function sameStart(x, y) { let k = 0; while (k < x.length && k < y.length && x[k] === y[k]) k++; return k; }
   function sameEnd(x, y) {
@@ -123,6 +152,7 @@
   }
 
   function unwrap(id) {
+    moved.delete(id);
     observer.disconnect();
     marksOf(id).forEach(m => {
       const p = m.parentNode;
@@ -139,8 +169,11 @@
     for (const a of notes) {
       if (marksOf(a.id).length) continue;
       map = map || textMap();
-      const i = locate(a, map.text);
-      if (i >= 0) { wrap(a, map, i); map = null; }
+      const i = locate(a, map.text, map.sections);
+      if (i < 0) continue;
+      if (fits(a, map.text, i)) moved.delete(a.id); else moved.add(a.id);
+      wrap(a, map, i);
+      map = null;
     }
     observe();
     refreshPanel();
@@ -293,6 +326,7 @@
     .quote { font-style:italic }
     .note { margin-top:6px; white-space:pre-wrap }
     .item .user { margin-top:6px; color:var(--muted); font-size:13px }
+    .moved { color:var(--danger); font-size:13px; margin-top:6px }
     .lost { color:var(--muted); font-size:13px; margin-top:6px; display:flex; justify-content:space-between; align-items:center; gap:8px }
     .empty { color:var(--muted); padding:16px; margin:0 }
     .dlg-back { position:fixed; inset:0; background:rgba(0,0,0,.25); display:flex; align-items:center; justify-content:center; padding:16px }
@@ -492,8 +526,15 @@
         u.textContent = '\u2014 ' + a.user;
         li.appendChild(u);
       }
-      if (m) li.addEventListener('click', () => goTo(a));
-      else {
+      if (m) {
+        li.addEventListener('click', () => goTo(a));
+        if (moved.has(a.id)) {
+          const w = document.createElement('div');
+          w.className = 'moved';
+          w.textContent = 'The text around it has changed: check that it is in the right place.';
+          li.appendChild(w);
+        }
+      } else {
         const lost = document.createElement('div');
         lost.className = 'lost';
         lost.innerHTML = '<span>Not visible now (maybe in another section of the page).</span>';

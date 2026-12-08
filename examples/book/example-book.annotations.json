@@ -1,0 +1,97 @@
+{
+  "document": {
+    "title": "Example Book",
+    "did": "001",
+    "version": "A1",
+    "date": "2026-10-31",
+    "content": "4508f2a5363b",
+    "tnp": "0.1.3"
+  },
+  "exported": "2026-12-08T10:16:37.110Z",
+  "annotations": [
+    {
+      "id": "mxejnzkkyw5u",
+      "severity": "medium",
+      "note": "Say what happens when a chapter file is missing from the list.",
+      "user": "Reviewer",
+      "created": "2026-12-08T10:16:25.556Z",
+      "exact": "A book is several Markdown chapters listed in book.yaml",
+      "prefix": "an example book built with tnp. ",
+      "suffix": "; its title, author and the meta",
+      "section": "introduction",
+      "offset": 53
+    },
+    {
+      "id": "mxejo0w30o6l",
+      "severity": "low",
+      "note": "Mention here that MathJax is embedded, so no internet connection is needed.",
+      "user": "Reviewer",
+      "created": "2026-12-08T10:16:27.267Z",
+      "exact": "rendered with MathJax",
+      "prefix": "ures and diagrams).\nMathematics ",
+      "suffix": " (see Mathematics).\nThe tnp-todo",
+      "section": "introduction",
+      "offset": 406
+    },
+    {
+      "id": "mxejo27jmthb",
+      "severity": "high",
+      "note": "Explain whether the output folder can be changed.",
+      "user": "Reviewer",
+      "created": "2026-12-08T10:16:28.975Z",
+      "exact": "at the workspace root",
+      "prefix": "tten to build/example-book.html ",
+      "suffix": ". Add a screenshot of the genera",
+      "section": "how-to-build-it",
+      "offset": 147
+    },
+    {
+      "id": "mxejo3ixso1u",
+      "severity": "critical",
+      "note": "Check this: are image paths relative to book.yaml or to the chapter file?",
+      "user": "Reviewer",
+      "created": "2026-12-08T10:16:30.681Z",
+      "exact": "resolved relative to book.yaml",
+      "prefix": "es are regular Markdown images, ",
+      "suffix": ":\n\n\nThe tnp logo\n\nPlantUML\nA seq",
+      "section": "images",
+      "offset": 43
+    },
+    {
+      "id": "mxejo4ubo8t3",
+      "severity": "low",
+      "note": "Same remark as in the Introduction: keep both texts consistent.",
+      "user": "Reviewer",
+      "created": "2026-12-08T10:16:32.387Z",
+      "exact": "rendered with MathJax",
+      "prefix": "written in LaTeX syntax [3] and ",
+      "suffix": ", embedded in the HTML so it wor",
+      "section": "mathematics",
+      "offset": 59
+    },
+    {
+      "id": "mxejo65si2vf",
+      "severity": "high",
+      "note": "Define p_i before using it in the formula.",
+      "user": "Reviewer",
+      "created": "2026-12-08T10:16:34.096Z",
+      "exact": "measured in bits",
+      "prefix": "y of a discrete source [4] is , ",
+      "suffix": ".\nChannel capacity\nThe capacity ",
+      "section": "entropy",
+      "offset": 50
+    },
+    {
+      "id": "mxejo7h9dxnn",
+      "severity": "medium",
+      "note": "Readers on touch screens cannot hover: say how they can see the reference.",
+      "user": "Reviewer",
+      "created": "2026-12-08T10:16:35.805Z",
+      "exact": "Hover a citation",
+      "prefix": "nd citations with return links.\n",
+      "suffix": " such as [4] to see the referenc",
+      "section": "conclusions",
+      "offset": 256
+    }
+  ]
+}
