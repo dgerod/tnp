@@ -1,7 +1,7 @@
 (() => {
   'use strict';
   if (window.__anotador) return;
-  window.__anotador = { normalize, load, mismatch, exportData, locate };
+  window.__anotador = { normalize, load, mismatch, exportData, locate, fits };
 
   const PARAMS = (document.currentScript && document.currentScript.dataset) || {};
   const KEY = 'anotador:v1:' + location.pathname;
@@ -20,6 +20,7 @@
   let host, toolbar, pop, who, ta, panel, list, empty, fab, fileInput, dlg, dlgText, dlgOk, dlgCancel;
   let dlgDone = null;
   let renderTimer, selTimer, pointerDown = false;
+  const moved = new Set();
   const observer = new MutationObserver(() => {
     clearTimeout(renderTimer);
     renderTimer = setTimeout(renderAll, 120);
@@ -96,16 +97,22 @@
   function locate(a, text, sections) {
     let best = -1, bestKey = null;
     for (let i = text.indexOf(a.exact); i >= 0; i = text.indexOf(a.exact, i + 1)) {
-      const after = i + a.exact.length;
       const s = sectionAt(sections, i);
       const here = typeof a.section === 'string' && s.id === a.section;
-      const key = [sameEnd(text.slice(Math.max(0, i - CTX), i), a.prefix || '') +
-                   sameStart(text.slice(after, after + CTX), a.suffix || ''),
+      const key = [context(a, text, i),
                    here ? 1 : 0,
                    here && typeof a.offset === 'number' ? -Math.abs(i - s.start - a.offset) : -Infinity];
       if (!bestKey || better(key, bestKey)) { best = i; bestKey = key; }
     }
     return best;
+  }
+  function context(a, text, i) {
+    const after = i + a.exact.length;
+    return sameEnd(text.slice(Math.max(0, i - CTX), i), a.prefix || '') +
+           sameStart(text.slice(after, after + CTX), a.suffix || '');
+  }
+  function fits(a, text, i) {
+    return context(a, text, i) === (a.prefix || '').length + (a.suffix || '').length;
   }
   function better(x, y) {
     for (let k = 0; k < x.length; k++) if (x[k] !== y[k]) return x[k] > y[k];
@@ -145,6 +152,7 @@
   }
 
   function unwrap(id) {
+    moved.delete(id);
     observer.disconnect();
     marksOf(id).forEach(m => {
       const p = m.parentNode;
@@ -162,7 +170,10 @@
       if (marksOf(a.id).length) continue;
       map = map || textMap();
       const i = locate(a, map.text, map.sections);
-      if (i >= 0) { wrap(a, map, i); map = null; }
+      if (i < 0) continue;
+      if (fits(a, map.text, i)) moved.delete(a.id); else moved.add(a.id);
+      wrap(a, map, i);
+      map = null;
     }
     observe();
     refreshPanel();
@@ -315,6 +326,7 @@
     .quote { font-style:italic }
     .note { margin-top:6px; white-space:pre-wrap }
     .item .user { margin-top:6px; color:var(--muted); font-size:13px }
+    .moved { color:var(--danger); font-size:13px; margin-top:6px }
     .lost { color:var(--muted); font-size:13px; margin-top:6px; display:flex; justify-content:space-between; align-items:center; gap:8px }
     .empty { color:var(--muted); padding:16px; margin:0 }
     .dlg-back { position:fixed; inset:0; background:rgba(0,0,0,.25); display:flex; align-items:center; justify-content:center; padding:16px }
@@ -514,8 +526,15 @@
         u.textContent = '\u2014 ' + a.user;
         li.appendChild(u);
       }
-      if (m) li.addEventListener('click', () => goTo(a));
-      else {
+      if (m) {
+        li.addEventListener('click', () => goTo(a));
+        if (moved.has(a.id)) {
+          const w = document.createElement('div');
+          w.className = 'moved';
+          w.textContent = 'The text around it has changed: check that it is in the right place.';
+          li.appendChild(w);
+        }
+      } else {
         const lost = document.createElement('div');
         lost.className = 'lost';
         lost.innerHTML = '<span>Not visible now (maybe in another section of the page).</span>';

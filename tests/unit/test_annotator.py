@@ -178,3 +178,22 @@ def test_better_context_wins_over_the_heading():
 def test_text_not_in_the_page_is_not_found():
     assert _call("locate", {"id": "a", "exact": "missing"}, TEXT, SECTIONS) == -1
 
+
+def test_unchanged_text_around_fits():
+    start = TEXT.rindex(PHRASE)
+    assert _call("fits", _annotation(start), TEXT, start) is True
+
+
+def test_text_at_the_start_of_the_page_fits():
+    # Fewer than 32 characters before it: the shorter prefix is all there is to match.
+    start = TEXT.index("One")
+    annotation = {"id": "a", "exact": "One", "prefix": "", "suffix": TEXT[3:35]}
+    assert _call("fits", annotation, TEXT, start) is True
+
+
+@pytest.mark.parametrize("edit", [("repeated", "copied"), ("word for word", "line by line")])
+def test_changed_text_around_does_not_fit(edit):
+    start = TEXT.index(PHRASE)
+    annotation = _annotation(start)
+    text = TEXT.replace(*edit)
+    assert _call("fits", annotation, text, text.index(PHRASE)) is False
