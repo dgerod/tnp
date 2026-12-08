@@ -38,7 +38,7 @@ def _html_command(configuration, document_dir, inputs, output, metadata, bibliog
                "--template", resource_path("pandoc-templates", TEMPLATE)]
     for name in FILTERS:
         command += ["--filter", pandoc_filters.filter_path(name)]
-    command += ["--mathjax", "--metadata=link-citations:true",
+    command += ["--mathjax", "--wrap=none", "--metadata=link-citations:true",
                 "--metadata=tnp_version:%s" % __version__]
     for key, value in metadata:
         command.append("--metadata=%s:%s" % (key, value))

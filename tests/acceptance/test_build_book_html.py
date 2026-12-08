@@ -36,6 +36,12 @@ def test_content_hash_of_the_chapters(tnp, examples_workspace, book_html):
     assert result.returncode == 0, result.stdout + result.stderr
     assert content((examples_workspace / "build" / "example-book.html").read_text(encoding="utf-8")) != before
 
+def test_paragraphs_are_not_wrapped(book_html):
+    # The annotator finds highlights by their text: see the report test of the same name.
+    assert ("The result is written to <code>build/example-book.html</code> at the workspace root.") \
+        in book_html
+
+
 def test_toc_lists_chapters_in_order(book_html):
     chapters = ["#introduction", "#figures-and-diagrams", "#mathematics",
                 "#notes-and-links", "#conclusions", "#references"]

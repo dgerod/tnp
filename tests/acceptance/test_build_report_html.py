@@ -25,6 +25,13 @@ def test_title_metadata_and_toc(report_html):
     assert 'href="#abstract"' in report_html
 
 
+def test_paragraphs_are_not_wrapped(report_html):
+    # The annotator finds highlights by their text: a line break that moves with any edit of
+    # the paragraph would make them unfindable.
+    assert ("Unlike a book, a report is a single Markdown file. Its title is the one top-level "
+            "<code>#</code> heading above") in report_html
+
+
 def test_metadata_values_are_kept_as_written(tnp, fake_workspace):
     (fake_workspace / "note.md").write_text(
         "---\ndid: 007\nversion: 1.10\ntags: [2024, x]\n---\n# Note\n", encoding="utf-8")
