@@ -358,7 +358,6 @@ Details:
 - Several `::tnp-todo{...}` tags can appear on the same line; all of them are replaced.
 - An empty note `::tnp-todo{}` is valid and does not break the render.
 - Lines without the tag are left untouched, and so is code (`` `::tnp-todo{x}` `` or a fenced block).
-- The content is plain text: a tag whose content contains formatting (bold, code, links) is not recognized; use the block form for that.
 
 ### Block: `::: tnp-todo`
 
