@@ -5,6 +5,8 @@ subtitle: Technical Notes Publisher (tnp)
 
 # User Manual
 
+How to install and use `tnp`. What you can write in a document is defined in [tnp Markdown](markdown.md).
+
 ## Installation
 
 ### Prerequisites
@@ -300,24 +302,8 @@ Both engines fail loudly: if the external tool exits with a non-zero status, or 
 
 ### Importing a diagram from a file
 
-A diagram can also live in its own file and be imported with a tag, instead of being written inline in a fenced block. This mirrors the `@import "file"` directive of Markdown Preview Enhanced, so the diagram renders the same in the VS Code preview and in the generated HTML.
+A diagram can also live in its own file and be imported with `::tnp-mmd{path}` or `::tnp-puml{path}`. The syntax, the accepted extensions and how the path is resolved are in [tnp Markdown](markdown.md#diagrams).
 
-- `::tnp-mmd{path}` — import a **Mermaid** diagram. Accepted extensions: `.mermaid`, `.mmd`.
-- `::tnp-puml{path}` — import a **PlantUML** diagram. Accepted extensions: `.plantuml`, `.puml`.
-
-Example:
-
-```markdown
-::tnp-mmd{diagrams/flow.mmd}
-
-::tnp-puml{diagrams/schema.puml}
-```
-
-Details:
-
-- The tag is **block-level**: it must be the only content of its own line (paragraph), like a figure. A tag placed in the middle of a sentence is left as plain text.
-- The path is resolved **relative to the document** (for a book, relative to the directory of `book.yaml`), the same base used to resolve Markdown images. An absolute path is also accepted.
-- The engine is chosen by the tag name (`::tnp-mmd` → Mermaid, `::tnp-puml` → PlantUML); the file extension is validated against that engine.
 - Rendering, caching and output format are the same as for a fenced block: the image is cached under `build/` and reused unless the source file changes.
 - A missing file, a wrong extension, or a tool failure does **not** abort the build: a visible red error marker is shown in place of the diagram (and a warning is printed) and the rest of the document is produced. (This is softer than the fenced block, which aborts on a tool failure.)
 
@@ -339,48 +325,9 @@ $$
 
 ## The `tnp-todo` tag
 
-The `tnp-todo` tag highlights remarks inside your notes. The content is rendered in a distinct color so it stands out from the surrounding text. It comes in two forms: inline and block.
+The `tnp-todo` tag highlights remarks inside your notes. In the HTML and in the MPE preview they are shown with a yellow background, so they stand out from the surrounding text. For example, `::tnp-todo{this is a note}` renders as <span class="todo">this is a note</span>.
 
-### Inline: `::tnp-todo{...}`
-
-Use the inline form for short remarks inside a sentence.
-
-```markdown
-Normal text ::tnp-todo{this is a note} and the text continues.
-```
-
-Renders as: Normal text <span class="todo">this is a note</span> and the text continues.
-
-Details:
-
-- The content goes between braces: `::tnp-todo{content}`. It may contain any character except a closing brace `}`.
-- The content may use inline Markdown, such as quotes, `*italics*`, `**bold**`, `` `code` `` or links, for example `::tnp-todo{review *this* "term"}`.
-- Several `::tnp-todo{...}` tags can appear on the same line; all of them are replaced.
-- An empty note `::tnp-todo{}` is valid and does not break the render.
-- Lines without the tag are left untouched, and so is code (`` `::tnp-todo{x}` `` or a fenced block).
-- The content is plain text: a tag whose content contains formatting (bold, code, links) is not recognized; use the block form for that.
-
-### Block: `::: tnp-todo`
-
-Use the block form (a Pandoc fenced div) for longer notes that span several lines or contain other Markdown (bold, lists, etc.).
-
-```markdown
-::: tnp-todo
-This is a block note. It can use **bold**, lists and other Markdown.
-
-- first item
-- second item
-:::
-```
-
-Renders as:
-
-::: todo
-This is a block note. It can use **bold**, lists and other Markdown.
-
-- first item
-- second item
-:::
+How to write it, inside a sentence or as a block, is in [tnp Markdown](markdown.md#remarks).
 
 ## Deprecated features
 
