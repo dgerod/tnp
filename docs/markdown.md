@@ -17,9 +17,65 @@ subtitle: Technical Notes Publisher (tnp)
 | [Diagrams](#diagrams) | `mermaid` and `plantuml` code blocks, `::tnp-mmd{...}` and `::tnp-puml{...}` |
 | [Links between chapters](#links-between-chapters) | `chapter.md#id` (pending) |
 
-The output is HTML, so pandoc drops what only makes sense in another format, such as a raw LaTeX command (`\textbf{...}`).
+The output is HTML, so pandoc drops the LaTeX commands that format text, such as `\textbf{...}`: use Markdown for that. LaTeX equations do work, see [Mathematics](#mathematics).
 
 There is one restriction: a report takes its title from its only `#` heading, and a `title:` field in the front-matter is rejected. See [Metadata fields](user-manual.md#metadata-fields).
+
+## Common Pandoc syntax
+
+This is not specific to `tnp`. It is a summary of what notes use most; the full syntax is in [Pandoc's manual](https://pandoc.org/MANUAL.html#pandocs-markdown).
+
+### Mathematics
+
+Formulas are written in LaTeX, inside a sentence or on their own:
+
+```markdown
+The capacity is $C = B \log_2(1 + S/N)$.
+
+$$
+H(X) = -\sum_i p_i \log_2 p_i
+$$
+
+\begin{align}
+a &= b + c \\
+d &= e
+\end{align}
+```
+
+Do not leave spaces next to the `$` of an inline formula: `$ x $` is left as text. `\(x\)` is not a formula either.
+
+### Citations
+
+With a `bibliography` in the metadata, a work is cited by its BibTeX key:
+
+```markdown
+Pandoc converts between many formats [@pandoc]. Several works go together [@knuth; @shannon1948].
+```
+
+How to set the bibliography and place the list of references is in [Citations and references](user-manual.md#citations-and-references) in the user manual.
+
+### Footnotes
+
+```markdown
+The service was restarted twice[^restarts], and once by hand^[After the update.].
+
+[^restarts]: On Monday and on Thursday.
+```
+
+In a book, use a different label in each chapter: a repeated label shows the wrong text ([#27](https://github.com/dgerod/tnp/issues/27)).
+
+### Tables
+
+```markdown
+| Service | Port |
+|---------|-----:|
+| Web     |   80 |
+| SSH     |   22 |
+
+: Open ports
+```
+
+The colons in the second line set the alignment. The last line is the caption, and it is optional.
 
 ## Remarks
 
