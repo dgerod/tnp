@@ -23,11 +23,21 @@ There is one restriction: a report takes its title from its only `#` heading, an
 
 ## Remarks
 
-A short remark goes inside a sentence, and a longer one in a block:
+The `tnp-todo` tag highlights a remark or pending work, so that it stands out from the text. It has two forms.
+
+A short remark goes inside a sentence:
 
 ```markdown
 The service restarts in 30 seconds ::tnp-todo{measure it again}.
+```
 
+- The content can have any character except a closing brace `}`.
+- It can use inline Markdown, such as `**bold**`, `` `code` `` or links.
+- A line can have several tags. An empty one, `::tnp-todo{}`, is valid.
+
+A longer remark goes in a block (a Pandoc fenced div), which can have several paragraphs, lists and other Markdown:
+
+```markdown
 ::: tnp-todo
 Pending:
 
@@ -36,11 +46,11 @@ Pending:
 :::
 ```
 
-Details: [The `tnp-todo` tag](user-manual.md#the-tnp-todo-tag).
+Neither form is recognized inside code.
 
 ## Diagrams
 
-A diagram is written in a code block:
+A diagram is written in a code block with the `mermaid` or `plantuml` class:
 
 ````markdown
 ```mermaid
@@ -49,7 +59,7 @@ flowchart LR
 ```
 ````
 
-or imported from a file, with a tag alone on its line:
+or in its own file, imported with a tag:
 
 ```markdown
 ::tnp-mmd{diagrams/flow.mmd}
@@ -57,7 +67,16 @@ or imported from a file, with a tag alone on its line:
 ::tnp-puml{diagrams/schema.puml}
 ```
 
-Details: [Diagrams](user-manual.md#diagrams).
+| Tag | Diagram | Extensions |
+|---|---|---|
+| `::tnp-mmd{path}` | Mermaid | `.mmd`, `.mermaid` |
+| `::tnp-puml{path}` | PlantUML | `.puml`, `.plantuml` |
+
+- The tag must be alone in its paragraph. Inside a sentence it is left as plain text.
+- The path is relative to the document, as in Markdown images. In a book, it is relative to the directory of `book.yaml`. An absolute path is also accepted.
+- The file must have one of the extensions of its tag.
+
+The tools that diagrams need, and what happens when one fails, are in [Diagrams](user-manual.md#diagrams) in the user manual.
 
 ## Links between chapters
 
